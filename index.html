@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>My Mini App</title>
@@ -40,7 +39,6 @@
       overflow: hidden;
     }
 
-    /* Background glow blobs */
     body::before, body::after {
       content: '';
       position: fixed;
@@ -104,7 +102,7 @@
     .subtitle {
       color: var(--muted);
       font-size: 14px;
-      margin-bottom: 32px;
+      margin-bottom: 24px;
       line-height: 1.5;
     }
 
@@ -113,7 +111,7 @@
       border: 1px solid rgba(240,192,64,0.2);
       border-radius: 14px;
       padding: 16px;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
       font-size: 13px;
       color: var(--accent);
     }
@@ -122,6 +120,50 @@
       display: block;
       font-size: 15px;
       margin-bottom: 4px;
+    }
+
+    /* Timer ring */
+    .timer-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .timer-ring {
+      position: relative;
+      width: 80px;
+      height: 80px;
+    }
+
+    .timer-ring svg {
+      transform: rotate(-90deg);
+    }
+
+    .timer-ring circle.bg {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 6;
+    }
+
+    .timer-ring circle.progress {
+      fill: none;
+      stroke: url(#grad);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      transition: stroke-dashoffset 1s linear;
+    }
+
+    .timer-text {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent);
     }
 
     button#watchAdBtn {
@@ -140,19 +182,18 @@
       box-shadow: 0 4px 20px rgba(240,192,64,0.3);
     }
 
-    button#watchAdBtn:hover {
+    button#watchAdBtn:hover:not(:disabled) {
       transform: translateY(-2px);
       box-shadow: 0 8px 28px rgba(240,192,64,0.4);
     }
 
-    button#watchAdBtn:active {
+    button#watchAdBtn:active:not(:disabled) {
       transform: scale(0.97);
     }
 
     button#watchAdBtn:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
-      transform: none;
     }
 
     #status {
@@ -165,6 +206,8 @@
     #status.success { color: #5de8a0; }
     #status.error   { color: #e85d5d; }
     #status.loading { color: var(--muted); }
+
+    .timer-wrap.hidden { display: none; }
 
     .footer {
       margin-top: 28px;
@@ -179,11 +222,28 @@
     <span class="icon">🎁</span>
 
     <h1>Watch an Ad,<br/><span>Get a Reward</span></h1>
-    <p class="subtitle">Support us by watching a short ad and earn your reward instantly.</p>
+    <p class="subtitle">Watch a short ad every 15 seconds and earn your reward instantly.</p>
 
     <div class="reward-box">
       <strong>🪙 Your Reward</strong>
       Watch the full ad to claim it
+    </div>
+
+    <!-- Countdown timer ring (shown during cooldown) -->
+    <div class="timer-wrap hidden" id="timerWrap">
+      <div class="timer-ring">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#f0c040"/>
+              <stop offset="100%" style="stop-color:#e07a30"/>
+            </linearGradient>
+          </defs>
+          <circle class="bg" cx="40" cy="40" r="35"/>
+          <circle class="progress" id="ringProgress" cx="40" cy="40" r="35"/>
+        </svg>
+        <span class="timer-text" id="timerText">15</span>
+      </div>
     </div>
 
     <button id="watchAdBtn">▶ Watch Ad Now</button>
@@ -198,10 +258,45 @@
     window.Telegram.WebApp.expand();
 
     // ✅ Replace "YOUR_BLOCK_ID_HERE" with your real blockId from partner.adsgram.ai
-    const AdController = window.Adsgram.init({ blockId: "int-25458" });
+    const AdController = window.Adsgram.init({ blockId: "YOUR_BLOCK_ID_HERE" });
 
-    const btn = document.getElementById("watchAdBtn");
-    const status = document.getElementById("status");
+    const btn          = document.getElementById("watchAdBtn");
+    const status       = document.getElementById("status");
+    const timerWrap    = document.getElementById("timerWrap");
+    const timerText    = document.getElementById("timerText");
+    const ringProgress = document.getElementById("ringProgress");
+
+    const COOLDOWN     = 15; // seconds
+    const CIRCUMFERENCE = 220;
+
+    function startCooldown() {
+      let remaining = COOLDOWN;
+
+      btn.disabled = true;
+      timerWrap.classList.remove("hidden");
+
+      // Full ring at start
+      ringProgress.style.strokeDashoffset = 0;
+      timerText.textContent = remaining;
+
+      const interval = setInterval(() => {
+        remaining--;
+        timerText.textContent = remaining;
+
+        // Ring drains as time passes
+        const offset = CIRCUMFERENCE * (1 - remaining / COOLDOWN);
+        ringProgress.style.strokeDashoffset = offset;
+
+        if (remaining <= 0) {
+          clearInterval(interval);
+          timerWrap.classList.add("hidden");
+          btn.disabled = false;
+          btn.textContent = "▶ Watch Ad Now";
+          status.className = "success";
+          status.textContent = "✅ Ready! You can claim again.";
+        }
+      }, 1000);
+    }
 
     btn.addEventListener("click", function () {
       btn.disabled = true;
@@ -213,7 +308,8 @@
           // ✅ User watched the ad — give reward here
           status.className = "success";
           status.textContent = "✅ Reward granted! Thank you.";
-          btn.textContent = "✔ Done";
+          btn.textContent = "⏳ Wait...";
+          startCooldown();
         })
         .catch((result) => {
           // ❌ Ad skipped or error
