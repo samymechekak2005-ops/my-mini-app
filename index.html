@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Mini App</title>
+
+  <!-- Telegram Mini App SDK (REQUIRED) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- AdsGram SDK (REQUIRED) -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --bg: #0d0f1a;
+      --card: #141728;
+      --accent: #f0c040;
+      --accent2: #e07a30;
+      --text: #f0eee8;
+      --muted: #888aaa;
+      --border: #252840;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+
+    /* Background glow blobs */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 320px; height: 320px;
+      background: var(--accent);
+      top: -80px; left: -80px;
+    }
+    body::after {
+      width: 280px; height: 280px;
+      background: var(--accent2);
+      bottom: -60px; right: -60px;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px 28px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+    }
+
+    .icon {
+      font-size: 52px;
+      margin-bottom: 16px;
+      display: block;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      line-height: 1.2;
+    }
+
+    h1 span {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+
+    .reward-box {
+      background: rgba(240,192,64,0.07);
+      border: 1px solid rgba(240,192,64,0.2);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 28px;
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    .reward-box strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    button#watchAdBtn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #0d0f1a;
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 20px rgba(240,192,64,0.3);
+    }
+
+    button#watchAdBtn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(240,192,64,0.4);
+    }
+
+    button#watchAdBtn:active {
+      transform: scale(0.97);
+    }
+
+    button#watchAdBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    #status {
+      margin-top: 18px;
+      font-size: 14px;
+      min-height: 22px;
+      transition: opacity 0.3s;
+    }
+
+    #status.success { color: #5de8a0; }
+    #status.error   { color: #e85d5d; }
+    #status.loading { color: var(--muted); }
+
+    .footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <span class="icon">🎁</span>
+
+    <h1>Watch an Ad,<br/><span>Get a Reward</span></h1>
+    <p class="subtitle">Support us by watching a short ad and earn your reward instantly.</p>
+
+    <div class="reward-box">
+      <strong>🪙 Your Reward</strong>
+      Watch the full ad to claim it
+    </div>
+
+    <button id="watchAdBtn">▶ Watch Ad Now</button>
+    <p id="status"></p>
+
+    <p class="footer">Powered by AdsGram</p>
+  </div>
+
+  <script>
+    // ✅ Initialize Telegram Mini App
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+
+    // ✅ Replace "YOUR_BLOCK_ID_HERE" with your real blockId from partner.adsgram.ai
+    const AdController = window.Adsgram.init({ blockId: "YOUR_BLOCK_ID_HERE" });
+
+    const btn = document.getElementById("watchAdBtn");
+    const status = document.getElementById("status");
+
+    btn.addEventListener("click", function () {
+      btn.disabled = true;
+      status.className = "loading";
+      status.textContent = "⏳ Loading ad...";
+
+      AdController.show()
+        .then((result) => {
+          // ✅ User watched the ad — give reward here
+          status.className = "success";
+          status.textContent = "✅ Reward granted! Thank you.";
+          btn.textContent = "✔ Done";
+        })
+        .catch((result) => {
+          // ❌ Ad skipped or error
+          status.className = "error";
+          status.textContent = "❌ Ad not completed. Try again.";
+          btn.disabled = false;
+          btn.textContent = "▶ Watch Ad Now";
+        });
+    });
+  </script>
+
+</body>
+</html>
